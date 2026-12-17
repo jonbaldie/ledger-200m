@@ -1,0 +1,38 @@
+{
+  "@type": "Distribution",
+  "title": "Institution Financial and Regulatory Data",
+  "description": "Institutions information based on financial, regulatory, and other characteristics.",
+  "identifier": "34f44e5a-f0bb-4aa6-affa-d9a7d3cf9359",
+  "describedBy": {
+    "@id": "https://banks.data.fdic.gov/bankfind-suite/help?helpTopic=glossary-and-variable-definitions",
+    "accessURL": "https://banks.data.fdic.gov/bankfind-suite/help?helpTopic=glossary-and-variable-definitions",
+    "@type": "Distribution",
+    "title": "Data Dictionary",
+    "mediaType": "text/html"
+  },
+  "accessURL": "https://banks.data.fdic.gov/bankfind-suite/financialreporting/report",
+  "downloadURL": null,
+  "mediaType": "text/csv",
+  "license": "https://www.usa.gov/publicdomain/label/1.0/",
+  "format": "CSV",
+  "modified": "2026-09-09",
+  "rights": [
+    "This distribution is publicly accessible. It may be copied, published, distributed, transmitted, cited, and adapted consistent with the stated license."
+  ],
+  "accessRights": "Public",
+  "accessRestriction": [
+    {
+      "@type": "AccessRestriction",
+      "restrictionStatus": "Unrestricted",
+      "specificRestriction": null,
+      "restrictionNote": "Publicly available without access restrictions."
+    }
+  ],
+  "useRestriction": [
+    {
+      "@type": "UseRestriction",
+      "restrictionStatus": "Unrestricted"
+    }
+  ],
+  "cuiRestriction": null
+}

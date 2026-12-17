@@ -1,0 +1,10 @@
+__pycache__/
+raw/
+*.npz
+*.bin
+*.tmp
+/ledger
+.venv/
+/.moe-cache/
+/decisions*.tsv
+/edits/

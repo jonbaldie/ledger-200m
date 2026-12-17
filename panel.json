@@ -1,0 +1,90 @@
+{
+  "years": {
+    "2010": {
+      "reports": 31545,
+      "complete": 6982,
+      "used": 5566
+    },
+    "2011": {
+      "reports": 30230,
+      "complete": 6728,
+      "used": 5361
+    },
+    "2012": {
+      "reports": 29157,
+      "complete": 7150,
+      "used": 5727
+    },
+    "2013": {
+      "reports": 27989,
+      "complete": 6874,
+      "used": 5493
+    },
+    "2014": {
+      "reports": 26805,
+      "complete": 6570,
+      "used": 5241
+    },
+    "2015": {
+      "reports": 25521,
+      "complete": 6237,
+      "used": 4977
+    },
+    "2016": {
+      "reports": 24356,
+      "complete": 5966,
+      "used": 4752
+    },
+    "2017": {
+      "reports": 23325,
+      "complete": 5718,
+      "used": 4556
+    },
+    "2018": {
+      "reports": 22301,
+      "complete": 5451,
+      "used": 4344
+    },
+    "2019": {
+      "reports": 21366,
+      "complete": 5214,
+      "used": 4159
+    },
+    "2020": {
+      "reports": 20478,
+      "complete": 5044,
+      "used": 4028
+    },
+    "2021": {
+      "reports": 19942,
+      "complete": 4879,
+      "used": 3895
+    },
+    "2022": {
+      "reports": 19285,
+      "complete": 4742,
+      "used": 3787
+    },
+    "2023": {
+      "reports": 18798,
+      "complete": 4632,
+      "used": 3700
+    },
+    "2024": {
+      "reports": 18399,
+      "complete": 4536,
+      "used": 465
+    },
+    "2025": {
+      "reports": 17893,
+      "complete": 4391,
+      "used": 432
+    }
+  },
+  "train_banks": 6179,
+  "train_years": 65586,
+  "validation_banks": 465,
+  "test_banks": 432,
+  "valid_mean_mse": 1.338412491082119,
+  "valid_pca_mse": 0.0015143302385843566
+}
