@@ -4,7 +4,9 @@
 
 Run `make` from the repository root. The build requires a C11 compiler and the system math library.
 
-Git tracks checksums but excludes the weights. Place the matching `.bin` file in the repository root or [train a model](#reproduce-training-and-evaluation). Both 3B models require 64-bit file offsets and a 64-bit `long`.
+Git tracks checksums but excludes the weights. Download the matching `.bin` file from the [model list](model-cards/README.md) and place it in the repository root or [train a model](#reproduce-training-and-evaluation). Both 3B models require 64-bit file offsets and a 64-bit `long`.
+
+See [weight edits](WEIGHT_EDITS.md) to try the experimental checkpoints.
 
 ## Compress a complete year
 
