@@ -52,4 +52,4 @@ Compression loses information. Decoded amounts can change sign or violate accoun
 
 These results cover US banks. We have not tested other companies.
 
-[Evaluation record](https://github.com/jonbaldie/ledger200/blob/main/research/records/evaluation.json) for [`model.bin` (SHA-256 starting with `45aa2634a836`)](https://huggingface.co/jonbaldie/ledger-200m/resolve/main/model.sha256) · [CLI guide](https://github.com/jonbaldie/ledger200/blob/main/docs/USAGE.md) · [Training instructions](https://github.com/jonbaldie/ledger200/blob/main/research/README.md)
+[Evaluation record](https://github.com/jonbaldie/ledger-200m/blob/main/research/records/evaluation.json) for [`model.bin` (SHA-256 starting with `45aa2634a836`)](https://huggingface.co/jonbaldie/ledger-200m/resolve/main/model.sha256) · [CLI guide](https://github.com/jonbaldie/ledger-200m/blob/main/docs/USAGE.md) · [Training instructions](https://github.com/jonbaldie/ledger-200m/blob/main/research/README.md)

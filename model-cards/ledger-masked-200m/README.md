@@ -55,4 +55,4 @@ Real omissions may differ from simulated gaps. Estimates can violate accounting 
 
 These results cover US banks. We have not tested other companies.
 
-[Evaluation record](https://github.com/jonbaldie/ledger200/blob/main/research/records/evaluation_mask.json) for [`masked.bin` (SHA-256 starting with `8a203a2c0854`)](https://huggingface.co/jonbaldie/ledger-masked-200m/resolve/main/masked.sha256) · [CLI guide](https://github.com/jonbaldie/ledger200/blob/main/docs/USAGE.md) · [Training instructions](https://github.com/jonbaldie/ledger200/blob/main/research/README.md)
+[Evaluation record](https://github.com/jonbaldie/ledger-200m/blob/main/research/records/evaluation_mask.json) for [`masked.bin` (SHA-256 starting with `8a203a2c0854`)](https://huggingface.co/jonbaldie/ledger-masked-200m/resolve/main/masked.sha256) · [CLI guide](https://github.com/jonbaldie/ledger-200m/blob/main/docs/USAGE.md) · [Training instructions](https://github.com/jonbaldie/ledger-200m/blob/main/research/README.md)
