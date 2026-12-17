@@ -7,6 +7,7 @@ import mlx.core as mx
 import mlx.optimizers as optim
 import numpy as np
 
+from paths import RECORDS, checksum_path
 from calibrate_mask import calibrate_ranges
 from masked import (CASES, MAGIC, SEED, SHAPES, STATS, condition, covariance, features,
                     scenario, standard, training_masks, validation_split)
@@ -141,8 +142,8 @@ def finish(panel, train, valid, cov, record, best):
             values.tofile(f)
     tmp.replace(MODEL)
     record["model_sha256"] = digest(MODEL)
-    MODEL.with_suffix(".sha256").write_text(record["model_sha256"] + "  masked.bin\n")
-    Path("training_mask.json").write_text(json.dumps(record, indent=2, allow_nan=False) + "\n")
+    checksum_path(MODEL).write_text(record["model_sha256"] + "  masked.bin\n")
+    (RECORDS / "training_mask.json").write_text(json.dumps(record, indent=2, allow_nan=False) + "\n")
     best.unlink()
     print(record, flush=True)
 

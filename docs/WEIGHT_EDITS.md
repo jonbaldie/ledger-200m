@@ -4,16 +4,16 @@ The Forecast-200M control consistently improved when we multiplied the final wei
 
 ## Try an edit
 
-Download [the original control checkpoint](https://huggingface.co/jonbaldie/ledger-forecast-200m-control) into the repository root. Use Python 3.11 or later with NumPy and allow 800 MB for the copy.
+Download [the original control checkpoint](https://huggingface.co/jonbaldie/ledger-forecast-200m-control) into the repository root. Allow 800 MB for the copy. Run these commands there with Python 3.11 or later, NumPy, Make and a C11 compiler.
 
 ```sh
-python3 edit_weights.py forecast_control.bin
+python3 research/edit_weights.py forecast_control.bin
 make
-./ledger forecast forecast_control.bin < history.csv
-./ledger forecast edits/forecast_control.bin < history.csv
+./ledger forecast forecast_control.bin < examples/history.csv
+./ledger forecast edits/forecast_control.bin < examples/history.csv
 ```
 
-Substitute any [original checkpoint](model-cards/README.md) in the first command. The script verifies the original and edited SHA-256 hashes against [the patches](weight-edits.json). It refuses to overwrite a different file. For a 3B model, allow 12 GB for the copy. Use the [command for that model](USAGE.md) with its edited path.
+Substitute any [original checkpoint](../model-cards/README.md) in the first command. The script verifies the original and edited SHA-256 hashes against [the patches](../research/records/weight-edits.json). It refuses to overwrite a different file. For a 3B model, allow 12 GB for the copy. Use the [command for that model](USAGE.md) with its edited path.
 
 ## Results on held-out banks
 
@@ -42,7 +42,7 @@ We kept all three forecast edits fixed and ran the C executable with 2024 and 20
 | Forecast-200M control | +1.43% [+1.19, +1.66] | 89.50% → 89.61% |
 | Forecast-3B | +1.51% [+0.76, +2.39] | 89.92% → 89.91% |
 
-[The transfer results](transfer.json) include the three report hashes, errors by pattern and interval coverage. Coverage counts individual amounts inside the predicted range.
+[The transfer results](../research/records/transfer.json) include the three report hashes, errors by pattern and interval coverage. Coverage counts individual amounts inside the predicted range.
 
 ## How the edits work
 
@@ -52,6 +52,6 @@ We found no nonfinite parameters or all-zero rows in the 6.8 billion original we
 2. Choose the edit with lower error on the other half. Save the selected experiment even when the original scores better. Multiply each output row of the final matrix by its multiplier. Leave the encoder, other layers, routing and data transforms unchanged.
 3. Recalculate the 90% interval widths for masked and forecast models on their separate 2024 calibration banks. Evaluate the saved binaries on both test sets without adjusting the edits.
 
-To repeat the study, set up the [training environment](USAGE.md#reproduce-training-and-evaluation) and run `.venv/bin/python fetch.py` to get the FDIC reports. The script reads the data transforms from each checkpoint. Place all six original checkpoints in the root. Start with an empty `edits/` directory and allow 28 GB for the edited copies. Run `.venv/bin/python study_weights.py` to write the binaries and `edits/weight-edits.json`. Each case in the JSON lists original and edited MSE in that order. Numerical results from refitting can vary with the hardware. Use `edit_weights.py` for exact copies.
+To repeat the study, set up the [training environment](../research/README.md#set-up-the-training-environment) and run `.venv/bin/python research/fetch.py` to get the FDIC reports. The script reads the data transforms from each checkpoint. Place all six original checkpoints in the root. Start with an empty `edits/` directory and allow 28 GB for the edited copies. Run `.venv/bin/python research/study_weights.py` to write the binaries and `edits/weight-edits.json`. Each case in the JSON lists original and edited MSE in that order. Numerical results from refitting can vary with the hardware. Use `research/edit_weights.py` for exact copies.
 
-With the original and edited forecast checkpoints in place, run `make` and then `.venv/bin/python verify_transfer.py` to check the 2026 forecasts. This downloads the three additional reports, checks the hashes and writes `edits/transfer.json`.
+With the original and edited forecast checkpoints in place, run `make` and then `.venv/bin/python research/verify_transfer.py` to check the 2026 forecasts. This downloads the three additional reports, checks the hashes and writes `edits/transfer.json`.

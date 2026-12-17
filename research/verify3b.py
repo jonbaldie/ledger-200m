@@ -7,6 +7,7 @@ import tempfile
 import mlx.core as mx
 import numpy as np
 
+from paths import RECORDS, checksum_path
 from moe import (BASE_HEADER, EXPERT_BYTES, EXPERTS, HEADER, MAGIC, MODEL, STATS,
                  bounds, digest, fit_cuts, forward, read_weights, route, scores)
 from prepare import load_year, transform
@@ -112,8 +113,8 @@ def check_rejection():
 
 
 def verify():
-    training = json.loads(Path("training3b.json").read_text())
-    assert digest(MODEL) == training["model_sha256"] == MODEL.with_suffix(".sha256").read_text().split()[0]
+    training = json.loads((RECORDS / "training3b.json").read_text())
+    assert digest(MODEL) == training["model_sha256"] == checksum_path(MODEL).read_text().split()[0]
     assert digest(Path("model.bin")) == training["base_sha256"]
     assert digest(Path("panel.npz")) == training["panel_sha256"]
     assert MODEL.stat().st_size == HEADER + 3_000_000_000 * 4
@@ -158,7 +159,7 @@ def verify():
                   max_abs_latent_diff=float(np.max(np.abs(code - latent))),
                   max_abs_standardized_diff=float(np.max(np.abs(pred - decoded))),
                   boundary_cases=len(probe), max_abs_boundary_diff=float(np.max(np.abs(actual - boundary))))
-    Path("evaluation3b.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    (RECORDS / "evaluation3b.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     print(report["model_mse"], report["vs_ledger200"], report["vs_rotated"])
 
 

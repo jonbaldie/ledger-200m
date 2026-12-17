@@ -12,7 +12,23 @@ tags:
 
 Ledger Forecast-3B estimates the next four quarterly reports for a US bank. Its 15 experts hold 3 billion weights. The router uses the available fields and a principal component score to select one expert with 200 million weights.
 
-## Numeric input
+Use this model to study sparse histories. It beat Forecast-200M with just December assets, deposits and equity for both years. With two complete years, it made larger errors.
+
+## Try the sample
+
+Use a C11 compiler with 64-bit file offsets and a 64-bit `long`. Download [`ledger.c`](https://huggingface.co/jonbaldie/ledger-forecast-3b/resolve/main/ledger.c), [`forecast3b.bin` (12 GB)](https://huggingface.co/jonbaldie/ledger-forecast-3b/resolve/main/forecast3b.bin) and [`history.csv`](https://huggingface.co/jonbaldie/ledger-forecast-3b/resolve/main/history.csv) into one directory. Run these commands there.
+
+```sh
+cc -O3 -std=c11 ledger.c -lm -o ledger
+./ledger forecast forecast3b.bin < history.csv
+./ledger forecast-intervals forecast3b.bin < history.csv
+```
+
+`forecast` returns 128 estimates for the next calendar year. `forecast-intervals` appends 128 lower bounds followed by 128 upper bounds. The nominal 90% ranges apply to individual amounts.
+
+The sample uses only December assets, deposits and equity for 2023 and 2024. The first forecast is March 2025 assets, in thousands of US dollars. It comes to **$150.01 million**. The bank reported **$156.28 million**.
+
+## Prepare your own input
 
 One headerless CSV row holds 256 entries for two consecutive calendar years, older year first. At least one amount is required. `?` means unknown. `0` means reported zero.
 
@@ -24,16 +40,6 @@ LNRE LNCI LNCON LNAG LNRECONS LNRERES LNREMULT LNRENRES
 DEP DEPNIDOM EQ LIAB COREDEP NALNLS P3LNLS P9LNLS
 INTINC EINTEXP NIM NONII NONIX ELNATR ITAX NETINC
 ```
-
-## C11 inference
-
-```sh
-cc -O3 -std=c11 ledger.c -lm -o ledger
-./ledger forecast forecast3b.bin < history.csv
-./ledger forecast-intervals forecast3b.bin < history.csv
-```
-
-`forecast` returns 128 estimates for the next calendar year. `forecast-intervals` appends 128 lower bounds followed by 128 upper bounds. The nominal 90% ranges apply to individual amounts. The 12 GB file requires 64-bit offsets and a 64-bit `long`.
 
 ## Forecasts for 431 held-out banks in 2025
 
@@ -51,4 +57,6 @@ With 1 to 16 amounts per year, the 95% interval for error reduction spanned −0
 
 The test simulated gaps in complete reports for one year. Forecasts can miss abrupt changes and violate accounting identities.
 
-[Source code and training instructions](https://github.com/jonbaldie/ledger200/blob/main/USAGE.md)
+These results cover US banks. We have not tested other companies.
+
+[Evaluation record](https://github.com/jonbaldie/ledger200/blob/main/research/records/evaluation_forecast3b.json) for [`forecast3b.bin` (SHA-256 starting with `cebef9f52d0c`)](https://huggingface.co/jonbaldie/ledger-forecast-3b/resolve/main/forecast3b.sha256) · [CLI guide](https://github.com/jonbaldie/ledger200/blob/main/docs/USAGE.md) · [Training instructions](https://github.com/jonbaldie/ledger200/blob/main/research/README.md)

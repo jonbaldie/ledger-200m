@@ -8,6 +8,7 @@ import tempfile
 import mlx.core as mx
 import numpy as np
 
+from paths import EXAMPLES, RECORDS, SOURCE, checksum_path
 from fetch import FIELDS
 from forecast import CASES, MAGIC, SEED, SHAPES, STATS, inputs, scenario, standard
 from prepare import load_year, partition, transform
@@ -16,8 +17,8 @@ from verify_mask import csv_rows, reduction
 
 
 def check_panel(panel, record, stats):
-    assert digest(Path("source.sha256")) == str(panel["source"]) == record["source_manifest_sha256"]
-    for line in Path("source.sha256").read_text().splitlines():
+    assert digest(SOURCE) == str(panel["source"]) == record["source_manifest_sha256"]
+    for line in SOURCE.read_text().splitlines():
         expected, path = line.split()
         assert digest(Path(path)) == expected
     train, valid, test = (panel[s + "_cert"] for s in ("train", "valid", "test"))
@@ -54,7 +55,7 @@ def check_panel(panel, record, stats):
 
 
 def read_model(record, stats):
-    assert digest(MODEL) == record["model_sha256"] == MODEL.with_suffix(".sha256").read_text().split()[0]
+    assert digest(MODEL) == record["model_sha256"] == checksum_path(MODEL).read_text().split()[0]
     assert sum(a*b for a, b in SHAPES) == record["parameters"] == 200_000_000
     weights, changes = [], []
     mx.random.seed(SEED)
@@ -186,8 +187,8 @@ def sparse_repeats(rows, stats, weights):
 
 
 def example(raw, known, outputs):
-    Path("history.csv").write_text(csv_rows(raw[:1, :256], known[:1]))
-    with Path("forecast.csv").open("w") as f:
+    (EXAMPLES / "history.csv").write_text(csv_rows(raw[:1, :256], known[:1]))
+    with (EXAMPLES / "forecast.csv").open("w") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(["quarter", "field", "forecast_usd", "lower_usd", "upper_usd", "actual_usd"])
         for i, values in enumerate(zip(*(v[0] for v in outputs), raw[0, 256:])):
@@ -197,7 +198,7 @@ def example(raw, known, outputs):
 def verify():
     panel = np.load("forecast.npz")
     stats = {k: panel[k] for k in STATS}
-    record = json.loads(Path("training_forecast.json").read_text())
+    record = json.loads((RECORDS / "training_forecast.json").read_text())
     train_banks = check_panel(panel, record, stats)
     weights, bands, changes = read_model(record, stats)
     valid = standard(panel["valid"], stats)
@@ -219,7 +220,7 @@ def verify():
     report["random_mask_repeats"] = sparse_repeats(raw, stats, weights)
     report["paired_vs_latest"] = reduction(errors["paired"], errors["latest"])
     report["complete_vs_latest_full"] = reduction(errors["complete"], errors["latest_full"])
-    Path("evaluation_forecast.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    (RECORDS / "evaluation_forecast.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":

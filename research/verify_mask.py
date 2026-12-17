@@ -8,6 +8,7 @@ import tempfile
 import mlx.core as mx
 import numpy as np
 
+from paths import EXAMPLES, RECORDS, checksum_path
 from calibrate_mask import bucket
 from fetch import FIELDS
 from masked import (CASES, MAGIC, SEED, SHAPES, STATS, condition, covariance, features,
@@ -17,7 +18,7 @@ from train_mask import MODEL, digest, forward
 
 
 def read_model(panel, record):
-    assert digest(MODEL) == record["model_sha256"] == MODEL.with_suffix(".sha256").read_text().split()[0]
+    assert digest(MODEL) == record["model_sha256"] == checksum_path(MODEL).read_text().split()[0]
     assert digest(Path("panel.npz")) == record["panel_sha256"]
     assert sum(a*b for a, b in SHAPES) == record["parameters"] == 200_000_000
     cov = covariance(standard(panel, "train"))
@@ -134,9 +135,9 @@ def evaluate(case, known, raw, panel, weights, cov, bands):
 def example(raw):
     known = scenario("triple", 1, SEED)
     lines = csv_rows(raw, known)
-    Path("partial.csv").write_text(lines)
+    (EXAMPLES / "partial.csv").write_text(lines)
     pred, low, high = np.split(run("intervals", lines)[0], 3)
-    with Path("completion.csv").open("w") as f:
+    with (EXAMPLES / "completion.csv").open("w") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(["quarter", "field", "source", "value_usd", "lower_usd", "upper_usd", "actual_usd"])
         for i, (v, lo, hi) in enumerate(zip(pred, low, high)):
@@ -147,7 +148,7 @@ def example(raw):
 
 def verify():
     panel = np.load("panel.npz")
-    record = json.loads(Path("training_mask.json").read_text())
+    record = json.loads((RECORDS / "training_mask.json").read_text())
     select, calibration = validation_split(panel)
     assert not set(select) & set(calibration)
     assert len(select) == record["validation"] and len(calibration) == record["calibration"]
@@ -164,7 +165,7 @@ def verify():
         result = evaluate(case, known, raw, panel, weights, cov, bands)
         report["cases"][case] = result
         print(case, result["model_mse"], result["vs_conditional"], result["coverage_pct"], flush=True)
-    Path("evaluation_mask.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    (RECORDS / "evaluation_mask.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     example(raw[:1])
 
 

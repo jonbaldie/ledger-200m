@@ -1,4 +1,6 @@
-# Ledger 200M model card
+# Ledger-200M reconstruction
+
+Ledger-200M compresses a complete year of US bank reports into 64 numbers. [Try the C commands](USAGE.md#compress-a-complete-year) to reconstruct the original 128 amounts. The reconstruction is lossy.
 
 ## What the model learns
 
@@ -8,7 +10,7 @@ Bank reports have a fixed order and relatively few values. Ledger uses two dense
 
 ## Data provenance
 
-The [FDIC BankFind API](https://api.fdic.gov/banks/docs) supplied 377,390 quarterly reports across 64 dates. The [FDIC catalog](https://www.fdic.gov/data.json) marks the CSV distribution for Institution Financial and Regulatory Data as unrestricted and public domain. See [the distribution record](fdic-distribution.json) and [source checksums](source.sha256). The source files are a snapshot retrieved on 16 December 2026. Revisions may appear in that snapshot. These are historical reports as available at download time.
+The [FDIC BankFind API](https://api.fdic.gov/banks/docs) supplied 377,390 quarterly reports across 64 dates. The [FDIC catalog](https://www.fdic.gov/data.json) marks the CSV distribution for Institution Financial and Regulatory Data as unrestricted and public domain. See [the distribution record](../research/records/fdic-distribution.json) and [source checksums](../checksums/source.sha256). The source files are a snapshot retrieved on 16 December 2026. Revisions may appear in that snapshot. These are historical reports as available at download time.
 
 A record needs four reports under the same certificate and all 32 amounts in each report. This excludes incomplete histories and biases coverage toward institutions that reported throughout the calendar year. Certificate splits can still include related banks or merger partners.
 
@@ -18,7 +20,7 @@ A record needs four reports under the same certificate and all 32 amounts in eac
 | Validation | 2024 | 8 | 465 | 465 |
 | Test | 2025 | 9 | 432 | 432 |
 
-The bucket is the integer SHA-256 digest of the decimal certificate number modulo 10. All other year and bucket combinations are unused. [Panel counts](panel.json) show exclusions by year. Normalization and PCA use training records alone.
+The bucket is the integer SHA-256 digest of the decimal certificate number modulo 10. All other year and bucket combinations are unused. [Panel counts](../research/records/panel.json) show exclusions by year. Normalization and PCA use training records alone.
 
 ## Architecture
 
@@ -40,7 +42,7 @@ Each network has 5,000 × (128 + 2 × 9,904 + 64) = 100,000,000 trainable weight
 
 MLX trains all eight matrices with Adam on shuffled batches of up to 512 bank-years. The seed is 713. Each weight starts as a zero-mean normal draw with variance equal to the reciprocal of its input width. The learning rate starts at 0.00012 and halves each epoch. The optimizer minimizes 1,000 times the mean squared error across the 128 scores. Reports omit the multiplier. The orthogonal rotation preserves squared error in standardized coordinates up to rounding.
 
-[Training history](training.json) records online batch loss and validation loss after each epoch. The checkpoint with the lowest validation loss wins. The test set has no role in selection.
+[Training history](../research/records/training.json) records online batch loss and validation loss after each epoch. The checkpoint with the lowest validation loss wins. The test set has no role in selection.
 
 ## Checkpoint format
 
@@ -72,8 +74,8 @@ The neural corrections reduced error by 28.6% compared with PCA and improved 397
 | Quarter-end assets | 1,728 | 1.04% | 4.78% |
 | Annual net income | 432 | 0.96% | 5.17% |
 
-Each percentage uses the absolute reported amount as denominator. All annual net income values in this test were nonzero. The [evaluation file](evaluation.json) also reports each field's absolute error as a share of assets. That measure uses a different denominator for income.
+Each percentage uses the absolute reported amount as denominator. All annual net income values in this test were nonzero. The [evaluation file](../research/records/evaluation.json) also reports each field's absolute error as a share of assets. That measure uses a different denominator for income.
 
 In the example, December assets were $141.012 million. The reconstruction gave $147.062 million. Annual net income was $473,000. The reconstruction gave about $474,290. Errors of this size make the code unsuitable as a replacement for original accounts.
 
-[Verification](verify.py) checks the checkpoint digest, matrix counts, and changes from initialization. It runs both C commands and compares their outputs with the MLX forward pass. Maximum absolute differences were 0.00000229 for codes and 0.00000401 for standardized reconstructions. All eight matrices changed. A separate check compares the combined command with the two separate commands on three banks. Invalid input and truncated weights must fail.
+[Verification](../research/verify.py) checks the checkpoint digest, matrix counts, and changes from initialization. It runs both C commands and compares their outputs with the MLX forward pass. Maximum absolute differences were 0.00000229 for codes and 0.00000401 for standardized reconstructions. All eight matrices changed. A separate check compares the combined command with the two separate commands on three banks. Invalid input and truncated weights must fail.

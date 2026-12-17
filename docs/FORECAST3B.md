@@ -17,7 +17,7 @@ The primary test reveals 1 to 16 random values in each of 2023 and 2024. The MoE
 | Latest complete year alone | 0.090936 | 0.090679 | 0.091953 | 0.28% (−0.11 to 0.65) |
 | Both complete years | 0.089472 | 0.092030 | 0.090843 | −2.86% (−3.53 to −2.21) |
 
-Scores are mean squared error across all 128 standardized, transformed target amounts, averaged equally by bank. Lower scores are better. All three C runs used identical input strings for every case and the same targets. The original scores reproduce the [dense evaluation](evaluation_forecast.json). The intervals resample 431 paired banks with replacement 5,000 times. Secondary comparisons are exploratory, without adjustment for multiple tests.
+Scores are mean squared error across all 128 standardized, transformed target amounts, averaged equally by bank. Lower scores are better. All three C runs used identical input strings for every case and the same targets. The original scores reproduce the [dense evaluation](../research/records/evaluation_forecast.json). The intervals resample 431 paired banks with replacement 5,000 times. Secondary comparisons are exploratory, without adjustment for multiple tests.
 
 Five more sparse draws used the original evaluation seeds and MLX reference. The MoE scored 0.247746 on average, compared with 0.248759 for the original and 0.247515 for the continued control. Averaging each bank's errors across draws before resampling, the MoE improved by 0.41% (0.16% to 0.65%) against the original and by −0.09% (−0.50% to 0.31%) against the control. The extra examples alone may account for the small sparse gain.
 
@@ -29,14 +29,16 @@ This is one retrospective test year and one training run for each model. The ban
 
 ## Use it
 
+Download [`forecast3b.bin` (12 GB)](https://huggingface.co/jonbaldie/ledger-forecast-3b/resolve/main/forecast3b.bin) into the repository root. Run these commands there with Make, a C11 compiler, 64-bit file offsets, a 64-bit `long` and `shasum`.
+
 ```sh
 make
-shasum -a 256 -c forecast3b.sha256
-./ledger forecast forecast3b.bin < history.csv
-./ledger forecast-intervals forecast3b.bin < history.csv
+shasum -a 256 -c checksums/forecast3b.sha256
+./ledger forecast forecast3b.bin < examples/history.csv
+./ledger forecast-intervals forecast3b.bin < examples/history.csv
 ```
 
-Use the same [256 input positions](USAGE.md#prepare-your-own-input) as the dense forecaster. Put the older year first. Enter amounts in thousands of USD, `?` for unknowns and numeric zeros for reported zeros. Each row needs at least one amount. The first command emits 128 estimates. The second appends the 128 lower and 128 upper endpoints. The [example](forecast3b.csv) shows dollars and actual reports for certificate 81, based on just the December assets, deposits and equity in [2023 and 2024](history.csv).
+Use the same [256 input positions](USAGE.md#prepare-your-own-input) as the dense forecaster. Put the older year first. Enter amounts in thousands of USD, `?` for unknowns and numeric zeros for reported zeros. Each row needs at least one amount. `forecast` emits 128 estimates. `forecast-intervals` appends the 128 lower and 128 upper endpoints. The [example](../examples/forecast3b.csv) shows dollars and actual reports for certificate 81, based on just the December assets, deposits and equity in [2023 and 2024](../examples/history.csv).
 
 The C11 executable reads one 800 MB expert and keeps it until the next route change. A 64-bit `long` is required. The 12 GB model can be expensive to read for unsorted streams. The verifier sorts by predicted expert and restores the original order before scoring. Only the inputs determine the route.
 
@@ -57,7 +59,7 @@ The binary format starts with `LEDGERF3`, then the same normalization arrays, ba
 
 ## Training and controls
 
-The starting checkpoint learned from 53,482 windows at 5,699 banks using the same [FDIC snapshot](source.sha256). The latest training target is 2023. Fine-tuning reuses the 3,678 windows ending in 2023. Each pass creates 29,424 examples. Each bank contributes the six patterns above, another random sparse pair and one sparse single year. The fixed patterns repeat, while the random masks change between passes.
+The starting checkpoint learned from 53,482 windows at 5,699 banks using the same [FDIC snapshot](../checksums/source.sha256). The latest training target is 2023. Fine-tuning reuses the 3,678 windows ending in 2023. Each pass creates 29,424 examples. Each bank contributes the six patterns above, another random sparse pair and one sparse single year. The fixed patterns repeat, while the random masks change between passes.
 
 Train all eight matrices of each expert independently with Adam and the dense model's scaled robust loss. Use batches of up to 768, with learning rates 0.00003 and 0.000015. Choose a single pass for all 15 experts by minimizing mean squared scaled residuals over all six patterns for the same 232 selection banks in 2024. Refit 90th percentile absolute scaled errors by field and mask group on the other 232 banks in 2024.
 
@@ -67,12 +69,12 @@ Both runs selected pass two. On the six 2024 selection patterns the starting den
 
 ## Reproduce
 
-Start with the [dense forecast artifacts](FORECAST.md#reproduce), including its evaluation and example. Use Python 3.12 and the repository's pinned NumPy and MLX versions on Apple silicon. Allow at least 40 GB of extra disk space for both candidate passes and final checkpoints. Training metadata and hashes are tracked. Large checkpoints are local.
+Start with the [dense forecast artifacts](FORECAST.md#reproduce), including its evaluation and example. Use Python 3.12 and the repository's pinned NumPy and MLX versions on Apple silicon. Allow at least 40 GB of extra disk space for both candidate passes and final checkpoints. Run from a separate checkout. Training replaces local checkpoints, metadata and hashes.
 
 ```sh
-.venv/bin/python train_forecast3b.py
+.venv/bin/python research/train_forecast3b.py
 make
-.venv/bin/python verify_forecast3b.py
+.venv/bin/python research/verify_forecast3b.py
 ```
 
-Use `forecast_control.bin` with the same C commands to run the continued dense model. See the [training record](training_forecast3b.json) and [comparison](evaluation_forecast3b.json).
+Use `forecast_control.bin` with the same C commands to run the continued dense model. See the [training record](../research/records/training_forecast3b.json) and [comparison](../research/records/evaluation_forecast3b.json).

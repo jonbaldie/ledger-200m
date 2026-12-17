@@ -1,13 +1,13 @@
 import hashlib
 import io
 import json
-from pathlib import Path
 import subprocess
 import tempfile
 
 import mlx.core as mx
 import numpy as np
 
+from paths import EXAMPLES, RECORDS, checksum_path
 from fetch import FIELDS
 from prepare import load_year, transform
 from train import SHAPES, forward, initial
@@ -15,7 +15,7 @@ from train import SHAPES, forward, initial
 
 def read_model(panel):
     with open("model.bin", "rb") as f:
-        assert hashlib.file_digest(f, "sha256").hexdigest() == Path("model.sha256").read_text().split()[0]
+        assert hashlib.file_digest(f, "sha256").hexdigest() == checksum_path("model.bin").read_text().split()[0]
         f.seek(0)
         assert f.read(8) == b"LEDGER01"
         for name in ("scale", "mean", "std", "p", "sigma"):
@@ -96,8 +96,8 @@ def verify():
                   max_abs_standardized_diff=float(np.max(np.abs(pred - reference))),
                   mean_absolute_weight_change=changes)
     assert report["model_mse"] < report["mean_mse"]
-    Path("evaluation.json").write_text(json.dumps(report, indent=2) + "\n")
-    np.savetxt("example.csv", raw[:1], delimiter=",", fmt="%.17g")
+    (RECORDS / "evaluation.json").write_text(json.dumps(report, indent=2) + "\n")
+    np.savetxt(EXAMPLES / "example.csv", raw[:1], delimiter=",", fmt="%.17g")
     print("Verified", len(x), "C round trips, example CERT", panel["test_cert"][0])
 
 

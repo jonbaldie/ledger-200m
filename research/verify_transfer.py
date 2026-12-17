@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
+from paths import RECORDS
 from edit_weights import sha256
 from fetch import FIELDS, RAW, fetch
 from forecast import CASES, SEED, STATS, inputs, scenario
@@ -13,7 +14,7 @@ from study_weights import Batch, check_sources, comparison, frozen_stats
 from verify_forecast3b import MODELS, cli, csv_rows
 
 DATES = ("20260331", "20260630", "20260930")
-RESULT = Path("transfer.json")
+RESULT = RECORDS / "transfer.json"
 
 
 def quarter(date):
@@ -44,7 +45,7 @@ def ordered_inputs(history, stats):
     rows = np.tile(history, (len(CASES), 1))
     standard = transform(rows, *(stats[k][:256] for k in STATS[:3]))
     x, _, _ = inputs(standard, known, stats)
-    cuts = np.array(json.loads(Path("training_forecast3b.json").read_text())["cuts"], dtype="f")
+    cuts = np.array(json.loads((RECORDS / "training_forecast3b.json").read_text())["cuts"], dtype="f")
     routes = route(x, cuts)
     order = np.argsort(routes, kind="stable")
     return csv_rows(rows[order], known[order]), np.argsort(order)
@@ -63,7 +64,7 @@ def main():
     raw = np.tile(actual, (len(CASES), 1))
     target = transform(raw, *target_stats)
     batch = Batch(None, target, np.zeros_like(target), np.ones_like(target), CASES)
-    patches = json.loads(Path("weight-edits.json").read_text())
+    patches = json.loads((RECORDS / "weight-edits.json").read_text())
     for path in MODELS.values():
         outputs, coverage = [], []
         for parent, key in [(Path("."), "original_sha256"), (Path("edits"), "edited_sha256")]:
@@ -79,7 +80,7 @@ def main():
         result["coverage"] = coverage
         report["models"][path.name] = result
         print(path, result, flush=True)
-    (Path("edits") / RESULT).write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    (Path("edits") / RESULT.name).write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":

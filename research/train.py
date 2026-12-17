@@ -7,6 +7,7 @@ import mlx.core as mx
 import mlx.optimizers as optim
 import numpy as np
 
+from paths import RECORDS, checksum_path
 from prepare import transform
 
 DIMS = (128, 5000, 9904, 5000, 64, 5000, 9904, 5000, 128)
@@ -92,10 +93,10 @@ def train():
             best = mse
             save(stats, weights)
             record["best_epoch"] = epoch
-        Path("training.json").write_text(json.dumps(record, indent=2) + "\n")
+        (RECORDS / "training.json").write_text(json.dumps(record, indent=2) + "\n")
     with open("model.bin", "rb") as f:
         digest = hashlib.file_digest(f, "sha256").hexdigest()
-    Path("model.sha256").write_text(digest + "  model.bin\n")
+    checksum_path("model.bin").write_text(digest + "  model.bin\n")
 
 
 if __name__ == "__main__":

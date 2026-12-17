@@ -9,3 +9,7 @@ check: ledger check-complexity
 
 check-complexity:
 	python3 tools/complexity.py
+
+.PHONY: test-models
+test-models: ledger
+	sh tests/models.sh

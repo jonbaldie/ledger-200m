@@ -4,15 +4,15 @@ Use this model to estimate missing entries in a US bank's four quarterly reports
 
 ## Try the three-number example
 
-From the repository root, run `make`. Then run the [inference commands](USAGE.md#fill-missing-amounts). The [partial row](partial.csv) contains the December assets, deposits and equity for FDIC certificate 81 in 2025. They are 141012, 115749 and 21602 in thousands of dollars. Each of the other 125 positions contains `?`. The model receives no date or certificate.
+Download [`masked.bin` (800 MB)](https://huggingface.co/jonbaldie/ledger-masked-200m/resolve/main/masked.bin) into the repository root. Run `make` there with a C11 compiler. Then run the [inference commands](USAGE.md#fill-missing-amounts). The [partial row](../examples/partial.csv) contains the December assets, deposits and equity for FDIC certificate 81 in 2025. They are 141012, 115749 and 21602 in thousands of dollars. Each of the other 125 positions contains `?`. The model receives no date or certificate.
 
 For December net income alone, print columns 128, 256 and 384. The numbers are the estimate, lower endpoint and upper endpoint, all in thousands of dollars.
 
 ```sh
-./ledger intervals masked.bin < partial.csv | awk -F, '{print $128, $256, $384}'
+./ledger intervals masked.bin < examples/partial.csv | awk -F, '{print $128, $256, $384}'
 ```
 
-Use [completion.csv](completion.csv) to compare all 128 amounts in **dollars**. The final column contains the full report for comparison. Only the three rows marked `supplied` were visible to the model. Keep the original observations and missingness flags when using results downstream.
+Use [examples/completion.csv](../examples/completion.csv) to compare all 128 amounts in **dollars**. The final column contains the full report for comparison. Only the three rows marked `supplied` were visible to the model. Keep the original observations and missingness flags when using results downstream.
 
 ### How much does context matter?
 
@@ -29,7 +29,7 @@ The sparse estimate is more than three times the reported income. The close Q4 e
 To try the second row, replace December with 32 question marks. Set `n=127` to hide just annual net income.
 
 ```sh
-awk -v n=96 -F, 'BEGIN {OFS=","} {for(i=n+1;i<=128;i++) $i="?"; print}' example.csv |
+awk -v n=96 -F, 'BEGIN {OFS=","} {for(i=n+1;i<=128;i++) $i="?"; print}' examples/example.csv |
   ./ledger intervals masked.bin | awk -F, '{print $128, $256, $384}'
 ```
 
@@ -61,7 +61,7 @@ The first four passes reshuffle the full training panel. Every group of up to 16
 
 After two passes, the neural correction still increased the selection error. A diagnostic on the selection banks suggested that recent residuals were more useful than equally many older residuals. A second stage therefore starts from the best of the four general passes. It trains for six passes on the 3,700 training rows from 2023 alone, reshuffling and changing masks every four rows. It uses a fresh optimizer and seed 862. The best score across both stages determines the checkpoint. Neither stage trains on 2024 or 2025 reports.
 
-MLX trains with Adam, batches of up to 512, seed 861 and a pseudo-Huber loss on hidden errors divided by their conditional standard deviations. Hidden cells have equal weight within a row. Rows have equal weight. [Training history](training_mask.json) gives the learning rates and scores. Selection uses the lowest average scaled squared error across six fixed mask scenarios on 232 banks from 2024.
+MLX trains with Adam, batches of up to 512, seed 861 and a pseudo-Huber loss on hidden errors divided by their conditional standard deviations. Hidden cells have equal weight within a row. Rows have equal weight. [Training history](../research/records/training_mask.json) gives the learning rates and scores. Selection uses the lowest average scaled squared error across six fixed mask scenarios on 232 banks from 2024.
 
 The other 233 banks from 2024 set empirical 90% ranges. For each mask group and column, the model stores the upper sample quantile at 90% of absolute scaled errors. Groups cover the exact December triple, a missing quarter, a missing field across all quarters, other sparse inputs and remaining masks. The last group uses calibration masks with 17 to 125 visible positions. A single missing value uses that group's range too. The endpoints reverse the amount transform after adding or subtracting the calibrated radius.
 
@@ -69,7 +69,7 @@ Coverage measures the fraction of individual hidden cells inside their ranges. I
 
 ## Storage
 
-The checkpoint starts with the eight bytes `LEDGERM1`. Little-endian float32 values follow in the [original statistics order](MODEL.md#checkpoint-format), then the 128 × 128 covariance, five rows of 128 range multipliers and the eight network matrices in forward order. Matrices store output rows contiguously. The file occupies 800,135,688 bytes. [Pure C inference](ledger.c) uses a partial Cholesky factorization to compute the linear estimate and conditional scales.
+The checkpoint starts with the eight bytes `LEDGERM1`. Little-endian float32 values follow in the [original statistics order](MODEL.md#checkpoint-format), then the 128 × 128 covariance, five rows of 128 range multipliers and the eight network matrices in forward order. Matrices store output rows contiguously. The file occupies 800,135,688 bytes. [Pure C inference](../ledger.c) uses a partial Cholesky factorization to compute the linear estimate and conditional scales.
 
 ## Limits
 
@@ -77,7 +77,7 @@ The network estimates amounts independently of any requirement that balance shee
 
 ## Held-out results
 
-The [verification script](verify_mask.py) ran the C executable on all 432 test banks from 2025 once per scenario. The model received only visible amounts and question marks. Each bank contributes the mean squared error over its hidden standardized amounts. This test metric uses the original standardized coordinates. The selection metric also divides each error by the conditional standard deviation.
+The [verification script](../research/verify_mask.py) ran the C executable on all 432 test banks from 2025 once per scenario. The model received only visible amounts and question marks. Each bank contributes the mean squared error over its hidden standardized amounts. This test metric uses the original standardized coordinates. The selection metric also divides each error by the conditional standard deviation.
 
 The comparator uses the same visible values and conditional regression, with the neural correction disabled. Positive reductions favor the neural model. The 95% intervals use 5,000 paired resamples of banks with masks fixed. They exclude variation across training seeds, masking draws and years. Coverage is the observed fraction of hidden amounts inside the model's nominal 90% ranges.
 
@@ -92,4 +92,4 @@ The comparator uses the same visible values and conditional regression, with the
 
 The neural correction showed no clear gain for Q4 or a single missing amount. The complete masked model reduced Q4 error by 26.41% relative to copying Q3, a simpler baseline that ignores year-to-date accumulation. Median absolute annual net income error across banks was $452,959 with the first three quarters visible and $1,403,777 with only the December triple.
 
-The [evaluation record](evaluation_mask.json) includes hidden cell counts, interval widths and comparisons with the training mean. All eight weight matrices changed. C preserved every observed number. The largest absolute difference between C and the reference calculation for standardized estimates and range endpoints was below 0.0000021.
+The [evaluation record](../research/records/evaluation_mask.json) includes hidden cell counts, interval widths and comparisons with the training mean. All eight weight matrices changed. C preserved every observed number. The largest absolute difference between C and the reference calculation for standardized estimates and range endpoints was below 0.0000021.

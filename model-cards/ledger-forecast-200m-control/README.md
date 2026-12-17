@@ -11,7 +11,23 @@ tags:
 
 This dense model forecasts the next year for one US bank. It tests how extra training affects Ledger Forecast-200M while keeping the same 200 million parameters.
 
-## Numeric input
+Use this checkpoint as a comparison for Forecast-3B. Extra training helped on random sparse histories but increased error on complete histories.
+
+## Try the sample
+
+Use a C11 compiler. Download [`ledger.c`](https://huggingface.co/jonbaldie/ledger-forecast-200m-control/resolve/main/ledger.c), [`forecast_control.bin` (800 MB)](https://huggingface.co/jonbaldie/ledger-forecast-200m-control/resolve/main/forecast_control.bin) and [`history.csv`](https://huggingface.co/jonbaldie/ledger-forecast-200m-control/resolve/main/history.csv) into one directory. Run these commands there.
+
+```sh
+cc -O3 -std=c11 ledger.c -lm -o ledger
+./ledger forecast forecast_control.bin < history.csv
+./ledger forecast-intervals forecast_control.bin < history.csv
+```
+
+`forecast` returns 128 estimates for the next calendar year. `forecast-intervals` appends 128 lower bounds followed by 128 upper bounds. The nominal 90% ranges apply to individual amounts.
+
+The sample uses only December assets, deposits and equity for 2023 and 2024. The first forecast is March 2025 assets, in thousands of US dollars. It comes to **$150.05 million**. The bank reported **$156.28 million**.
+
+## Prepare your own input
 
 One headerless CSV row holds 256 entries for two consecutive calendar years, older year first. At least one amount is required. `?` means unknown. `0` means reported zero.
 
@@ -23,16 +39,6 @@ LNRE LNCI LNCON LNAG LNRECONS LNRERES LNREMULT LNRENRES
 DEP DEPNIDOM EQ LIAB COREDEP NALNLS P3LNLS P9LNLS
 INTINC EINTEXP NIM NONII NONIX ELNATR ITAX NETINC
 ```
-
-## C11 inference
-
-```sh
-cc -O3 -std=c11 ledger.c -lm -o ledger
-./ledger forecast forecast_control.bin < history.csv
-./ledger forecast-intervals forecast_control.bin < history.csv
-```
-
-`forecast` returns 128 estimates for the next calendar year. `forecast-intervals` appends 128 lower bounds followed by 128 upper bounds. The nominal 90% ranges apply to individual amounts.
 
 ## Forecasts for 431 held-out banks in 2025
 
@@ -50,4 +56,6 @@ The control and Forecast-3B use different numbers of optimizer updates. Their co
 
 The test simulated gaps in complete reports for one year. Forecasts can miss abrupt changes and violate accounting identities.
 
-[Source code and training instructions](https://github.com/jonbaldie/ledger200/blob/main/USAGE.md)
+These results cover US banks. We have not tested other companies.
+
+[Evaluation record](https://github.com/jonbaldie/ledger200/blob/main/research/records/evaluation_forecast3b.json) for [`forecast_control.bin` (SHA-256 starting with `9ae9f6fa4ff4`)](https://huggingface.co/jonbaldie/ledger-forecast-200m-control/resolve/main/forecast_control.sha256) · [CLI guide](https://github.com/jonbaldie/ledger200/blob/main/docs/USAGE.md) · [Training instructions](https://github.com/jonbaldie/ledger200/blob/main/research/README.md)

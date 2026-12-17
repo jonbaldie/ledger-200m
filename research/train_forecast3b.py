@@ -8,6 +8,7 @@ import mlx.core as mx
 import mlx.optimizers as optim
 import numpy as np
 
+from paths import RECORDS, checksum_path
 from forecast import CASES, MAGIC as DENSE_MAGIC, SEED, SHAPES, STATS, standard
 from forecast_moe import (BAND_COUNT, CONTROL, COUNTS, EXPERT_BYTES, EXPERTS, MAGIC, MODEL,
                           examples, fit_cuts, route, stats_bytes, validation_split)
@@ -105,7 +106,7 @@ def export(cache, records, calibration, header, cuts, model):
         raise ValueError("Wrong model length")
     tmp.replace(model)
     checksum = digest(model)
-    model.with_suffix(".sha256").write_text(f"{checksum}  {model}\n")
+    checksum_path(model).write_text(f"{checksum}  {model}\n")
     return dict(validation_mse=scores, selected_epoch=epoch, sha256=checksum, experts=records)
 
 
@@ -116,7 +117,7 @@ def train(cache):
         select, hold = validation_split(standard(panel["valid"], stats))
         source = str(panel["source"])
     base_hash = digest(BASE)
-    base_record = json.loads(Path("training_forecast.json").read_text())
+    base_record = json.loads((RECORDS / "training_forecast.json").read_text())
     if base_hash != base_record["model_sha256"] or source != base_record["source_manifest_sha256"]:
         raise ValueError("Dense checkpoint or source mismatch")
     header = stats_bytes(stats)
@@ -142,12 +143,12 @@ def train(cache):
         mx.clear_cache()
     calibration = examples(hold, stats, SEED + 100)
     record["moe"] = export(cache, experts, calibration, MAGIC + header, cuts, MODEL)
-    write_json(Path("training_forecast3b.json"), record)
+    write_json((RECORDS / "training_forecast3b.json"), record)
     mx.clear_cache()
     dense = fit(EXPERTS, training, validation, cache)
     mx.clear_cache()
     record["control"] = export(cache, [dense], calibration, DENSE_MAGIC + header, np.array([]), CONTROL)
-    write_json(Path("training_forecast3b.json"), record)
+    write_json((RECORDS / "training_forecast3b.json"), record)
 
 
 if __name__ == "__main__":

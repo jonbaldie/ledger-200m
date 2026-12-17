@@ -4,6 +4,8 @@ from pathlib import Path
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
+from paths import SOURCE
+
 FIELDS = """ASSET CHBAL SC LNLSNET LNATRES BKPREM INTAN ORE
 LNRE LNCI LNCON LNAG LNRECONS LNRERES LNREMULT LNRENRES
 DEP DEPNIDOM EQ LIAB COREDEP NALNLS P3LNLS P9LNLS
@@ -36,7 +38,7 @@ if __name__ == "__main__":
     RAW.mkdir(exist_ok=True)
     with ThreadPoolExecutor(3) as pool:
         hashes = "".join(pool.map(fetch, DATES))
-    manifest = Path("source.sha256")
+    manifest = SOURCE
     if manifest.exists() and manifest.read_text() != hashes:
-        raise ValueError("FDIC snapshot changed. Inspect raw files against source.sha256.")
+        raise ValueError("FDIC snapshot changed. Inspect raw files against checksums/source.sha256.")
     manifest.write_text(hashes)

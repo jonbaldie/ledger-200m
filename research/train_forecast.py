@@ -6,6 +6,7 @@ import mlx.core as mx
 import mlx.optimizers as optim
 import numpy as np
 
+from paths import RECORDS, checksum_path
 from forecast import CASES, MAGIC, SEED, SHAPES, STATS, inputs, scenario, standard, training_masks
 from train_mask import digest, forward
 
@@ -115,8 +116,8 @@ def train_forecast():
             values.tofile(f)
     tmp.replace(MODEL)
     record["model_sha256"] = digest(MODEL)
-    MODEL.with_suffix(".sha256").write_text(record["model_sha256"] + "  forecast.bin\n")
-    Path("training_forecast.json").write_text(json.dumps(record, indent=2, allow_nan=False) + "\n")
+    checksum_path(MODEL).write_text(record["model_sha256"] + "  forecast.bin\n")
+    (RECORDS / "training_forecast.json").write_text(json.dumps(record, indent=2, allow_nan=False) + "\n")
     BEST.unlink()
     print("Best epoch", record["best_epoch"], record["model_sha256"])
 

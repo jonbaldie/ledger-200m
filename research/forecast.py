@@ -3,6 +3,7 @@ from pathlib import Path
 
 import numpy as np
 
+from paths import SOURCE
 from fetch import DATES
 from masked import TRIPLE, condition, features
 from prepare import load_year, partition, transform
@@ -32,7 +33,7 @@ def windows():
 
 
 def prepare_forecast():
-    source = Path("source.sha256").read_bytes()
+    source = SOURCE.read_bytes()
     files = [line.split() for line in source.decode().splitlines()]
     if [path for _, path in files] != [f"raw/{date}.csv" for date in DATES]:
         raise ValueError("Incomplete source manifest")

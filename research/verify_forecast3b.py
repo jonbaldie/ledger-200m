@@ -2,13 +2,13 @@ from concurrent.futures import ThreadPoolExecutor
 import csv
 import hashlib
 import json
-from pathlib import Path
 import subprocess
 import tempfile
 
 import mlx.core as mx
 import numpy as np
 
+from paths import EXAMPLES, RECORDS, checksum_path
 from fetch import FIELDS
 from forecast import CASES, MAGIC as DENSE_MAGIC, SEED, SHAPES, STATS, inputs, scenario, standard
 from forecast_moe import (BAND_COUNT, CONTROL, COUNTS, CUT_COUNT, EXPERT_BYTES, EXPERTS, MAGIC,
@@ -21,7 +21,7 @@ MODELS = {"dense": BASE, "moe": MODEL, "control": CONTROL}
 
 
 def check_training(panel, stats, record):
-    original = json.loads(Path("training_forecast.json").read_text())
+    original = json.loads((RECORDS / "training_forecast.json").read_text())
     check_panel(panel, original, stats)
     assert record["base_sha256"] == original["model_sha256"]
     assert record["source_manifest_sha256"] == original["source_manifest_sha256"]
@@ -64,7 +64,7 @@ def reference(name, stats, record, cuts, x, validation, calibration):
     path = MODELS[name]
     info = record.get(name)
     expected = info["sha256"] if info else record["base_sha256"]
-    assert digest(path) == expected == path.with_suffix(".sha256").read_text().split()[0]
+    assert digest(path) == expected == checksum_path(path).read_text().split()[0]
     routed = name == "moe"
     header = (MAGIC if routed else DENSE_MAGIC) + stats_bytes(stats)
     output = np.empty((len(x), 128), dtype="f")
@@ -139,7 +139,7 @@ def compare(errors):
 
 
 def write_example(predictions, actual):
-    with Path("forecast3b.csv").open("w") as f:
+    with (EXAMPLES / "forecast3b.csv").open("w") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(["quarter", "field", "dense_usd", "moe_usd", "control_usd", "actual_usd"])
         for i in range(128):
@@ -150,8 +150,8 @@ def write_example(predictions, actual):
 def verify():
     panel = np.load("forecast.npz")
     stats = {k: panel[k] for k in STATS}
-    record = json.loads(Path("training_forecast3b.json").read_text())
-    published = json.loads(Path("evaluation_forecast.json").read_text())
+    record = json.loads((RECORDS / "training_forecast3b.json").read_text())
+    published = json.loads((RECORDS / "evaluation_forecast.json").read_text())
     cuts = check_training(panel, stats, record)
     select, hold = validation_split(standard(panel["valid"], stats))
     vx, vy = examples(select, stats, SEED)
@@ -211,9 +211,9 @@ def verify():
     probe = order[np.cumsum(np.r_[0, counts[:-1]])]
     probe = np.r_[probe, probe[0]]
     check_cli(stats, csv_rows(history[probe], known[probe]), predictions["moe"][probe, :128])
-    assert csv_rows(history[:1], known[:1]) == Path("history.csv").read_text()
+    assert csv_rows(history[:1], known[:1]) == (EXAMPLES / "history.csv").read_text()
     write_example(predictions, raw[0, 256:])
-    write_json(Path("evaluation_forecast3b.json"), report)
+    write_json((RECORDS / "evaluation_forecast3b.json"), report)
 
 
 if __name__ == "__main__":

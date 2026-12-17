@@ -4,16 +4,18 @@ Ledger forecasts the next four quarterly reports for one bank. The input contain
 
 ## Run a six-number example
 
+Download [`forecast.bin` (800 MB)](https://huggingface.co/jonbaldie/ledger-forecast-200m/resolve/main/forecast.bin) into the repository root. Run these commands there with Make, a C11 compiler and `shasum`.
+
 ```sh
 make
-shasum -a 256 -c forecast.sha256
-./ledger forecast forecast.bin < history.csv
-./ledger forecast-intervals forecast.bin < history.csv
+shasum -a 256 -c checksums/forecast.sha256
+./ledger forecast forecast.bin < examples/history.csv
+./ledger forecast-intervals forecast.bin < examples/history.csv
 ```
 
-Each row of [history.csv](history.csv) contains two consecutive years in [Ledger field order](USAGE.md#prepare-your-own-input), oldest first. Enter amounts in thousands of USD. Use a question mark for each unknown value and a numeric zero for a reported zero. A completely missing older year still takes 128 question marks. The CLI rejects rows without any known amount.
+Each row of [examples/history.csv](../examples/history.csv) contains two consecutive years in [Ledger field order](USAGE.md#prepare-your-own-input), oldest first. Enter amounts in thousands of USD. Use a question mark for each unknown value and a numeric zero for a reported zero. A completely missing older year still takes 128 question marks. The CLI rejects rows without any known amount.
 
-The example uses only December assets, deposits and equity for 2023 and 2024. In a one-based CSV these are columns 97, 113, 115 and 225, 241, 243. The forecast row contains March through December 2025 in the same quarterly order. Income and expense values remain year to date. The second command adds 128 lower and 128 upper endpoints. [The labeled output](forecast.csv) converts the results to dollars and includes the reported values for comparison.
+The example uses only December assets, deposits and equity for 2023 and 2024. In a one-based CSV these are columns 97, 113, 115 and 225, 241, 243. The forecast row contains March through December 2025 in the same quarterly order. Income and expense values remain year to date. `forecast-intervals` adds 128 lower and 128 upper endpoints. [The labeled output](../examples/forecast.csv) converts the results to dollars and includes the reported values for comparison.
 
 The first eligible test certificate is 81. Its supplied amounts were $155.755M in assets, $112.250M in deposits and $16.640M in equity for 2023, followed by $149.533M, $116.766M and $18.803M for 2024.
 
@@ -29,7 +31,7 @@ The forecast missed the decline in assets and overestimated net income by about 
 
 ## Data and time split
 
-[FDIC Institution Financial and Regulatory Data](fdic-distribution.json) supplies the same public-domain snapshot as [Ledger-200M](MODEL.md#data-provenance). The [64 file hashes](source.sha256) identify the exact releases used. Join the same certificate across three consecutive years. Require all 32 fields for all 12 quarters before hiding history. Earlier and later training windows can overlap for the same bank. Each certificate stays in one partition, using the SHA-256 hash of its decimal representation modulo 10.
+[FDIC Institution Financial and Regulatory Data](../research/records/fdic-distribution.json) supplies the same public-domain snapshot as [Ledger-200M](MODEL.md#data-provenance). The [64 file hashes](../checksums/source.sha256) identify the exact releases used. Join the same certificate across three consecutive years. Require all 32 fields for all 12 quarters before hiding history. Earlier and later training windows can overlap for the same bank. Each certificate stays in one partition, using the SHA-256 hash of its decimal representation modulo 10.
 
 | Role | Target years | Buckets | Banks | Windows |
 | --- | --- | --- | ---: | ---: |
@@ -63,7 +65,7 @@ Each row below covers 431 banks and all 128 target positions per bank. The score
 
 Resample whole banks in 5,000 paired bootstrap draws. Intervals crossing zero leave the difference unresolved. The neural correction was beneficial for the three sparse patterns. It increased error for the latest complete year alone. With both December triples, median absolute errors were $12.65M for December assets and $1.56M for annual net income. Median errors can differ from the aggregate ranking. For deposits in this case the linear forecast did slightly better, $12.39M versus $12.65M.
 
-[The evaluation](evaluation_forecast.json) also records field-level errors, range widths, changes from the initialized weights in all eight matrices, and numerical agreement with the MLX reference. The largest absolute difference between C and the reference across all transformed point and range values was below 0.000002.
+[The evaluation](../research/records/evaluation_forecast.json) also records field-level errors, range widths, changes from the initialized weights in all eight matrices, and numerical agreement with the MLX reference. The largest absolute difference between C and the reference across all transformed point and range values was below 0.000002.
 
 ## How it learns
 
@@ -75,20 +77,20 @@ The dense network uses widths 512, 5000, 9808, 5000, 64, 5000, 9808, 5000 and 12
 
 Train from scratch with Adam and a smooth robust loss, averaging twice the square root of one plus squared scaled residual, minus two. Share each mask across groups of 16 shuffled training rows. Use paired December triples 20% of the time, a latest triple 10%, random sparse pairs 35%, one sparse year 10%, random partial histories 15%, full pairs 5% and full latest years 5%. Resample each pass. A sparse pair reveals 1 to 16 uniformly sampled positions in each year. A partial history reveals 33 to 255 positions across both years.
 
-Run three passes on all training windows. Restart Adam from the best checkpoint for six further passes on the 3,678 windows ending in 2023, with four rows per mask. Choose the lowest 2024 mean squared error divided cell by cell by conditional variance across five fixed scenarios. They include the two triple patterns, sparse pairs, a single sparse year and partial histories. Pass nine won with 0.9362 scaled validation error, compared with 1.0829 using only the linear estimates. The [training record](training_forecast.json) contains validation scores, rates, seed and model hash.
+Run three passes on all training windows. Restart Adam from the best checkpoint for six further passes on the 3,678 windows ending in 2023, with four rows per mask. Choose the lowest 2024 mean squared error divided cell by cell by conditional variance across five fixed scenarios. They include the two triple patterns, sparse pairs, a single sparse year and partial histories. Pass nine won with 0.9362 scaled validation error, compared with 1.0829 using only the linear estimates. The [training record](../research/records/training_forecast.json) contains validation scores, rates, seed and model hash.
 
 Fit a separate 90th percentile of absolute scaled errors per output on the other half of the 2024 banks for each of the six test patterns. Exact paired and latest triples have separate ranges. Other inputs with up to 32 values use sparse-pair calibration. Complete histories and complete latest years alone each have their own calibration. Remaining inputs use partial-history calibration. These are empirical marginal ranges. Coverage varies across amounts, masks and years. They do not give a joint probability for the entire statement.
 
 ## Reproduce
 
-Use the [training environment](USAGE.md#reproduce-training-and-evaluation) and run the following from a separate checkout. Training replaces the local forecast checkpoint. Inference uses C11 and the system math library.
+Use the [training environment](../research/README.md#set-up-the-training-environment) and run the following from a separate checkout. Training replaces the local forecast checkpoint. Inference uses C11 and the system math library.
 
 ```sh
-.venv/bin/python fetch.py
-.venv/bin/python forecast.py
-.venv/bin/python train_forecast.py
+.venv/bin/python research/fetch.py
+.venv/bin/python research/forecast.py
+.venv/bin/python research/train_forecast.py
 make
-.venv/bin/python verify_forecast.py
+.venv/bin/python research/verify_forecast.py
 ```
 
 The checkpoint starts with `LEDGERF1`. The remaining arrays are little-endian binary32 in row-major order. They hold three 384-value normalization arrays, a 256 by 256 basis, 256 component scales, a 384 by 384 covariance, six by 128 range multipliers and eight output-major weight matrices.

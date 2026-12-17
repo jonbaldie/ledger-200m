@@ -1,10 +1,10 @@
 import csv
 import hashlib
 import json
-from pathlib import Path
 
 import numpy as np
 
+from paths import RECORDS
 from fetch import DATES, FIELDS, RAW
 
 
@@ -75,7 +75,7 @@ def prepare():
                    validation_banks=len(valid), test_banks=len(test),
                    valid_mean_mse=float((x**2).mean()),
                    valid_pca_mse=float(((x - x @ p[:64].T @ p[:64])**2).mean()))
-    Path("panel.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (RECORDS / "panel.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(summary)
 
 

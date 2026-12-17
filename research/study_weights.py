@@ -5,6 +5,8 @@ from pathlib import Path
 import mlx.core as mx
 import numpy as np
 
+from paths import SOURCE, checksum_path
+
 import forecast
 import forecast_moe
 import masked
@@ -129,7 +131,7 @@ def comparison(batch, before, after):
 
 
 def check_sources(years):
-    for line in Path("source.sha256").read_text().splitlines():
+    for line in SOURCE.read_text().splitlines():
         digest, file = line.split()
         if int(Path(file).stem[:4]) in years and sha256(Path(file)) != digest:
             raise ValueError(f"FDIC source changed: {file}")
@@ -164,7 +166,7 @@ def frozen_stats(path):
 
 def experiment(path, task, panel):
     print(path, "fitting", flush=True)
-    original = path.with_suffix(".sha256").read_text().split()[0]
+    original = checksum_path(path).read_text().split()[0]
     if sha256(path) != original:
         raise ValueError(path)
     stats = frozen_stats(path)

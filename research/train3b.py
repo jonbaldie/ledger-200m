@@ -1,4 +1,3 @@
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -8,6 +7,7 @@ import mlx.core as mx
 import mlx.optimizers as optim
 import numpy as np
 
+from paths import RECORDS, checksum_path
 from moe import (BASE_HEADER, EXPERT_BYTES, EXPERTS, HEADER, MAGIC, MODEL, STATS,
                  bounds, digest, fit_cuts, forward, read_weights, route, scores)
 from train import BATCH, SEED
@@ -73,7 +73,7 @@ def fit_expert(index, rows, validation, sigma, interval, output):
 def train():
     panel = np.load("panel.npz")
     base_hash = digest(BASE)
-    if base_hash != Path("model.sha256").read_text().split()[0]:
+    if base_hash != checksum_path("model.bin").read_text().split()[0]:
         raise ValueError("Base digest mismatch")
     stats = b"".join(panel[k].astype("<f4").tobytes() for k in STATS)
     with BASE.open("rb") as f:
@@ -86,7 +86,7 @@ def train():
     if len(np.unique(val_routes)) != EXPERTS:
         raise ValueError("Empty validation split")
     run = dict(base_sha256=base_hash, panel_sha256=digest(Path("panel.npz")),
-               code_sha256={k: digest(Path(k)) for k in ("moe.py", "train3b.py", "train.py", "prepare.py")},
+               code_sha256={k: digest(Path(__file__).with_name(k)) for k in ("moe.py", "train3b.py", "train.py", "prepare.py")},
                seed=SEED, batch=BATCH, cuts=cuts.tolist())
     CACHE.mkdir(exist_ok=True)
     config = CACHE / "run.json"
@@ -121,10 +121,10 @@ def train():
         raise ValueError("Wrong checkpoint size")
     tmp.replace(MODEL)
     model_hash = digest(MODEL)
-    MODEL.with_suffix(".sha256").write_text(f"{model_hash}  {MODEL}\n")
+    checksum_path(MODEL).write_text(f"{model_hash}  {MODEL}\n")
     mse = [sum(e["epochs"][j]["valid"] * e["valid"] for e in experts) / len(valid)
            for j in range(len(RATES))]
-    write_json(Path("training3b.json"), dict(run, experts=experts, validation_mse=mse,
+    write_json((RECORDS / "training3b.json"), dict(run, experts=experts, validation_mse=mse,
                                             model_sha256=model_hash))
     print("Validation", mse, flush=True)
 

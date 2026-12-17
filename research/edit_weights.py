@@ -10,6 +10,8 @@ from typing import NamedTuple
 
 import numpy as np
 
+from paths import RECORDS
+
 EXPERT_BYTES = 800_000_000
 OUTPUT_SHAPE = (128, 5000)
 
@@ -83,5 +85,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     args = parser.parse_args()
-    patch = json.loads(Path("weight-edits.json").read_text())[args.checkpoint.name]
+    patch = json.loads((RECORDS / "weight-edits.json").read_text())[args.checkpoint.name]
     print(apply_patch(args.checkpoint, patch))
